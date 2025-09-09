@@ -1,59 +1,45 @@
 # Client
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.2.2.
+#########################
 
-## Development server
+2. Batch Job Architecture (ECS or Lambda)
+ECS Approach:
+Use AWS ECS Fargate to run containerized batch jobs.
+The /run-risk-job API triggers an ECS task via AWS SDK.
+ECS task pulls borrower data from a source (e.g., RDS, S3, API), processes it, and stores results (e.g., S3, DynamoDB).
+Use CloudWatch Events or Step Functions for orchestration and monitoring.
 
-To start a local development server, run:
+Lambda Approach:
+The API triggers an AWS Lambda function.
+Lambda pulls borrower data, processes it, and stores results.
+For large jobs, use Step Functions to chain Lambdas or SQS for batching.
 
-```bash
-ng serve
-```
+3. Retry Logic, Error Handling, and UI Feedback
+Backend:
+Implement retries using AWS SDK (e.g., exponential backoff).
+Use Dead Letter Queues (DLQ) for failed jobs (SQS or Lambda).
+Log errors to CloudWatch.
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Frontend:
+Show loading state while job is running.
+Display success or error messages.
+Optionally, poll for job status if it's asynchronous.
 
-## Code scaffolding
+4. API Security (Cognito or IAM)
+AWS Cognito:
+Protect the API with Cognito User Pools.
+Angular app authenticates users via Cognito and attaches JWT tokens to API requests.
+Backend validates JWT tokens.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+IAM-based Auth:
+Use IAM roles for service-to-service authentication.
+For user-facing APIs, Cognito is preferred.
+Implementation Example (Angular):
 
-```bash
-ng generate component component-name
-```
+Use @aws-amplify/auth or similar to authenticate and attach tokens.
+Backend checks Authorization header for valid JWT.
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Summary:
+Angular component triggers /run-risk-job and provides user feedback.
+Batch job runs on ECS or Lambda, with retries and error handling.
+API secured via Cognito JWT authentication.
